@@ -1,6 +1,6 @@
 ---
 name: ask-mode
-description: "Switch when SCV asks you: ends (only at the start, the end, and before irreversible acts) or all (every decision, the default). No argument flips it. Use when the user wants SCV to stop asking mid-work, to ask everywhere again, or invokes $scv:ask-mode."
+description: "Switch when SCV asks you: ends (the default: only at the start, the end, and before irreversible acts) or all (every decision). No argument flips it. Use when the user wants SCV to stop asking mid-work, to ask everywhere again, or invokes $scv:ask-mode."
 ---
 
 # SCV Ask Mode
