@@ -1,7 +1,7 @@
 interface:
   display_name: "SCV Help"
-  short_description: "Diagnose SCV state and choose the next action"
-  default_prompt: "Use $scv:help to inspect this project and recommend the next SCV action."
+  short_description: "Rewrite a request, or show the SCV state and next step"
+  default_prompt: "Use $scv:help to rewrite a request or to see the next SCV step."
 
 policy:
   allow_implicit_invocation: true

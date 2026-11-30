@@ -111,7 +111,6 @@ flowchart LR
 | 古い機能が黙って壊れる | 過去の計画のテストを再実行 | `$scv:regression` |
 | 計画書が文字の壁 | 番号付きの図一枚 | `$scv:deck` · `FEATURE_ARCHITECTURE.md` |
 | 変更がどこまで届くか分からない | 一緒に変わるファイルを示す | `SCV_GRAPH` · `SCV_GRAFT` |
-| 「前に試した?」 | 過去の計画・会話まで探す | [過去の作業検索](plugins/scv/vendor/scv-core/core/protocols/help/archive-search.md) |
 | 同じ関数をまた作る | まず関数辞書を探す | [純粋関数の辞書](plugins/scv/vendor/scv-core/core/contracts/purity.md) |
 | プロセスが回っているか分からない | 記録を数字で見せる | `metrics.sh` |
 
@@ -161,6 +160,7 @@ bash plugins/scv/vendor/scv-core/core/scripts/metrics.sh      # プロセスの�
 | `$scv:catalog-source` | コードにコメントを置かず純粋関数辞書を原本に |
 | `$scv:gear` | ギアの実行・作成 — `scv/gears/` の再利用できる作業単位 |
 | `$scv:words` | 用語辞書 — 避けたい語とその活用形を決めた語に言い換える |
+| `$scv:install` | このプロジェクトに SCV を一度でセットアップ |
 | `$scv:mods` · `$scv:mods-install` · `$scv:mods-remove` | デスクトップアプリ専用プラグイン — Codex は一行で案内 |
 | `$scv:channel` | 開発 · ステージング · 本番を切替 — リリース前に新作業を確認 |
 | `$scv:workspace` · `$scv:handoff` | マルチレポのアンブレラ · 他リポジトリ作業の宣言 |

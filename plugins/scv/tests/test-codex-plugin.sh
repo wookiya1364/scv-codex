@@ -20,6 +20,7 @@ EXPECTED_SKILLS=(
   gear
   handoff
   help
+  install
   install-deps
   mods
   mods-install
@@ -216,7 +217,7 @@ mapfile -t actual_skills < <(
     | sort
 )
 if [[ "${actual_skills[*]}" == "${EXPECTED_SKILLS[*]}" ]]; then
-  ok "skill set exactly matches the 23 core actions"
+  ok "skill set exactly matches the 24 core actions"
 else
   fail "skill set mismatch: ${actual_skills[*]}"
 fi
@@ -270,7 +271,7 @@ plugin = Path(sys.argv[2])
 actions = actions_doc.get("actions", actions_doc)
 if isinstance(actions, dict):
     actions = [{"id": key, **value} for key, value in actions.items()]
-assert len(actions) == 23
+assert len(actions) == 24
 catalog = {item["id"]: item for item in actions}
 assert set(catalog) == {path.name for path in (plugin / "skills").iterdir() if path.is_dir()}
 for name, action in catalog.items():
@@ -438,8 +439,8 @@ if [[ -x "$PLUGIN_ROOT/adapter/scripts/hydrate.sh" \
     fail "help failed for a literal free-form argument: $help_argument_rc"
   fi
   assert_text_contains "$help_argument_output" \
-    "ARG_CONVERSATION: $argument" \
-    "help transports free-form text literally as one argument"
+    "GUIDE:" \
+    "help with a request prints the guide line and never reads the free-form text"
   if [[ "$tree_before_argument" == "$tree_after_argument" ]]; then
     ok "help with an argument leaves the legacy project tree unchanged"
   else
