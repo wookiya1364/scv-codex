@@ -114,7 +114,6 @@ flowchart LR
 | Old features silently break | Past plans' tests run again | `$scv:regression` |
 | Plans read as a wall of text | One numbered picture per plan | `$scv:deck` · `FEATURE_ARCHITECTURE.md` |
 | Unclear what a change will touch | Shows files that change together | `SCV_GRAPH` · `SCV_GRAFT` |
-| "Did we already try this?" | Searches past plans and talks | [archive search](plugins/scv/vendor/scv-core/core/protocols/help/archive-search.md) |
 | The same helper gets rewritten | Checks the function catalog first | [pure-function catalog](plugins/scv/vendor/scv-core/core/contracts/purity.md) |
 | No idea if the process works | Turns records into numbers | `metrics.sh` |
 
@@ -164,6 +163,7 @@ Conversation routes for you; the explicit selectors:
 | `$scv:catalog-source` | No comments in code — the catalog is the source |
 | `$scv:gear` | Run or make gears — reusable work units in `scv/gears/` |
 | `$scv:words` | Word dictionary — say B instead of A, inflections included |
+| `$scv:install` | Set SCV up in this project in one run |
 | `$scv:mods` · `$scv:mods-install` · `$scv:mods-remove` | Desktop-app plugins only — Codex says so in one line |
 | `$scv:channel` | Swap dev · stage · prod — try new work before a release |
 | `$scv:workspace` · `$scv:handoff` | Multi-repo umbrella · cross-repo declaration |
