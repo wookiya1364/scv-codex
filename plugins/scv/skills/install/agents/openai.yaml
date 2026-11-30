@@ -1,0 +1,7 @@
+interface:
+  display_name: "SCV Install"
+  short_description: "Set SCV up in this project in one run"
+  default_prompt: "Use $scv:install to set SCV up in this project."
+
+policy:
+  allow_implicit_invocation: true
