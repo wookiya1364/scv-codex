@@ -28,10 +28,10 @@ jobs:
     name: Open a core update PR
     runs-on: ubuntu-latest
     steps:
-      - name: Check out develop
+      - name: Check out main
         uses: actions/checkout@v5
         with:
-          ref: develop
+          ref: main
           fetch-depth: 0
           token: ${{ secrets.SCV_CORE_SYNC_TOKEN || github.token }}
 
@@ -119,7 +119,7 @@ jobs:
             --root plugins/scv/vendor/scv-core
           git diff --check
 
-      - name: Open develop PR
+      - name: Open main PR
         if: steps.release.outputs.needed == 'true'
         env:
           GH_TOKEN: ${{ secrets.SCV_CORE_SYNC_TOKEN || github.token }}
@@ -137,9 +137,9 @@ jobs:
           remote_sha="$(git ls-remote --heads origin "$branch" | cut -f1)"
 
           # Ask about the PR on every path, not only when the tree differs.
-          open_pr="$(gh pr list --base develop --head "$branch" --state open \
+          open_pr="$(gh pr list --base main --head "$branch" --state open \
             --json url --jq '.[0].url // ""')"
-          declined_pr="$(gh pr list --base develop --head "$branch" --state closed \
+          declined_pr="$(gh pr list --base main --head "$branch" --state closed \
             --json url,state --jq '[.[] | select(.state == "CLOSED")] | .[0].url // ""')"
 
           # A closed (not merged) PR is a maintainer declining this upgrade, and
@@ -185,7 +185,7 @@ jobs:
             git fetch --quiet origin \
               "refs/heads/$branch:refs/remotes/origin/$branch"
             if ! git diff --quiet "origin/$branch" HEAD; then
-              # Rebuild a branch cut from an older develop — unless someone else
+              # Rebuild a branch cut from an older main — unless someone else
               # has been working there.
               #
               # %ce, not %ae. Git carries the original AUTHOR through amend,
@@ -207,7 +207,7 @@ jobs:
                 echo "::error::Could not refresh $branch — the remote moved after this run read it. Re-run the workflow." >&2
                 exit 1
               else
-                echo "::notice::Refreshed $branch onto current develop."
+                echo "::notice::Refreshed $branch onto current main."
               fi
             fi
             # Whether or not the tree moved, an open PR means there is nothing
@@ -230,12 +230,12 @@ jobs:
               "- Source: public \`wookiya1364/scv-core\` release" \
               "- Verification: release artifact SHA-256, payload checksums, lock, Core API, Codex adapter, plugin contract, shared regression" \
               "" \
-              "This PR is intentionally not auto-merged. It follows \`chore/* → develop → stage → main\`." \
+              "This PR is intentionally not auto-merged. It follows \`chore/* → main\`." \
               "" \
               "**Do not want this version?** Close this PR and LEAVE THE BRANCH IN PLACE — that is what tells the sync you declined, and it will stop re-proposing it. GitHub offers \"Delete branch\" in the same box; taking it re-opens the question on the next run."
           )"
           gh pr create \
-            --base develop \
+            --base main \
             --head "$branch" \
             --title "chore: vendor scv-core ${CORE_VERSION}" \
             --body "$body"

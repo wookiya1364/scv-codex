@@ -159,7 +159,6 @@ bash plugins/scv/vendor/scv-core/core/scripts/metrics.sh      # 과정 숫자
 | `$scv:words` | 낱말 사전 — 피할 말과 그 활용을 정한 말로 바꿔 말하기 |
 | `$scv:install` | 이 프로젝트에 SCV 를 한 번에 설치하기 |
 | `$scv:mods` · `$scv:mods-install` · `$scv:mods-remove` | 데스크톱 앱 전용 플러그인 — Codex 는 한 줄 안내 |
-| `$scv:channel` | 개발 · 스테이징 · 운영 전환 — 릴리스 전 새 작업 확인 |
 | `$scv:workspace` · `$scv:handoff` | 멀티레포 우산 · 타 저장소 작업 선언 |
 | `$scv:update` · `$scv:set-models` · `$scv:install-deps` | 업데이트 안내 · 모델 정책 진단 · CLI 의존성 |
 
@@ -205,8 +204,8 @@ Codex 훅은 핫리로드가 안 됩니다: 플러그인 업데이트 후 Codex�
 - 릴리스는 `develop → stage → main`을 `gh workflow run promote.yml`로
   걷습니다 — [docs/RELEASING.md](docs/RELEASING.md).
 
-조각들이 맞물리는 모양 — Core는 호스트마다의 플러그인에 벤더링되고, 채널이 설치할
-빌드를 고르며, 모드는 Claude 데스크톱 앱 전용 플러그인입니다:
+조각들이 맞물리는 모양 — Core는 호스트마다의 플러그인에 벤더링되고, 설치하는 것은
+최신 릴리스이며, 모드는 Claude 데스크톱 앱 전용 플러그인입니다:
 
 ```mermaid
 %%{init: {'theme':'base', 'themeVariables': {'primaryColor':'#1e1e1e','primaryTextColor':'#fff','primaryBorderColor':'#9096a8','lineColor':'#e7e9f0','secondaryColor':'#2d2d2d','tertiaryColor':'#1e1e1e','background':'#171922','edgeLabelBackground':'#171922'}}}%%
@@ -216,13 +215,7 @@ flowchart TB
   Codex["Codex 플러그인<br>(scv-codex)"]
   Core -->|"벤더링, 버전 고정"| Claude
   Core -->|"벤더링, 버전 고정"| Codex
-  subgraph Channels["릴리스 채널 — $scv:channel 로 바꿔 끼움"]
-    Dev["dev<br>브랜치 channel/dev<br>래퍼 develop + Core develop"]
-    Stage["stage<br>브랜치 channel/stage<br>래퍼 stage + Core stage"]
-    Prod["prod<br>최신 릴리스 (기본)"]
-  end
-  Codex --> Channels
-  Channels -->|"한 번에 채널 하나만 설치"| You["내 Codex"]
+  Codex -->|"최신 릴리스"| You["내 Codex"]
   Mods["SCV 모드 마켓플레이스 (scv-mods)<br>예: scv-dashboard — SCV 패널"]
   Mods -.->|"Claude 데스크톱 앱 전용"| Claude
 

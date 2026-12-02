@@ -162,7 +162,6 @@ bash plugins/scv/vendor/scv-core/core/scripts/metrics.sh      # プロセスの�
 | `$scv:words` | 用語辞書 — 避けたい語とその活用形を決めた語に言い換える |
 | `$scv:install` | このプロジェクトに SCV を一度でセットアップ |
 | `$scv:mods` · `$scv:mods-install` · `$scv:mods-remove` | デスクトップアプリ専用プラグイン — Codex は一行で案内 |
-| `$scv:channel` | 開発 · ステージング · 本番を切替 — リリース前に新作業を確認 |
 | `$scv:workspace` · `$scv:handoff` | マルチレポのアンブレラ · 他リポジトリ作業の宣言 |
 | `$scv:update` · `$scv:set-models` · `$scv:install-deps` | 更新案内 · モデルポリシー診断 · CLI 依存 |
 
@@ -209,8 +208,8 @@ Codex のフックはホットリロードされません: プラグイン更新
 - リリースは `develop → stage → main` を `gh workflow run promote.yml` で
   歩きます — [docs/RELEASING.md](docs/RELEASING.md)。
 
-部品のつながり — Core はホストごとのプラグインにベンダリングされ、チャンネルが
-インストールするビルドを選び、モッドは Claude デスクトップアプリ専用のプラグインです:
+部品のつながり — Core はホストごとのプラグインにベンダリングされ、インストール
+するのは最新リリースで、モッドは Claude デスクトップアプリ専用のプラグインです:
 
 ```mermaid
 %%{init: {'theme':'base', 'themeVariables': {'primaryColor':'#1e1e1e','primaryTextColor':'#fff','primaryBorderColor':'#9096a8','lineColor':'#e7e9f0','secondaryColor':'#2d2d2d','tertiaryColor':'#1e1e1e','background':'#171922','edgeLabelBackground':'#171922'}}}%%
@@ -220,13 +219,7 @@ flowchart TB
   Codex["Codex プラグイン<br>(scv-codex)"]
   Core -->|"ベンダリング、バージョン固定"| Claude
   Core -->|"ベンダリング、バージョン固定"| Codex
-  subgraph Channels["リリースチャンネル — $scv:channel で差し替え"]
-    Dev["dev<br>ブランチ channel/dev<br>ラッパー develop + Core develop"]
-    Stage["stage<br>ブランチ channel/stage<br>ラッパー stage + Core stage"]
-    Prod["prod<br>最新リリース (既定)"]
-  end
-  Codex --> Channels
-  Channels -->|"一度にインストールするチャンネルは一つ"| You["自分の Codex"]
+  Codex -->|"最新リリース"| You["自分の Codex"]
   Mods["SCV モッドマーケットプレイス (scv-mods)<br>例: scv-dashboard — SCV ペイン"]
   Mods -.->|"Claude デスクトップアプリ専用"| Claude
 

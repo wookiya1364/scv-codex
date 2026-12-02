@@ -2,7 +2,7 @@ name: Codex plugin CI
 
 on:
   push:
-    branches: [main, stage, develop]
+    branches: [main]
     paths:
       - "VERSION"
       - "README.md"
@@ -46,7 +46,6 @@ jobs:
       - name: Validate the self-contained plugin contract
         run: |
           bash plugins/scv/tests/test-codex-plugin.sh
-          bash plugins/scv/tests/test-channel-engine.sh
           bash plugins/scv/tests/test-guard-registration.sh
           bash plugins/scv/tests/test-ci-shards.sh
 
@@ -91,6 +90,7 @@ jobs:
           bash plugins/scv/tests/test-shared-core-adapter.sh
           bash plugins/scv/tests/test-apply-model-policy.sh
           bash plugins/scv/tests/test-vendor-core.sh
+          bash plugins/scv/tests/test-update.sh
 
       - name: Check prompting guides
         run: bash plugins/scv/prompting/check.sh

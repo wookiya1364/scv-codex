@@ -23,6 +23,9 @@ Parse:
 - `PLUGIN_NAME`
 - `LATEST_VERSION`
 - `UP_TO_DATE`
+- `INSTALL_REF`
+- `CHANNEL_FALLBACK`
+- `FALLBACK_STEP` (zero or more lines, in order)
 
 ### Step 2 — Report
 
@@ -33,6 +36,13 @@ Parse:
 | `unknown` | Surface the exact diagnostic reason. Ask whether the user still wants the manual refresh commands. |
 
 These reports name versions on purpose (the user acts on them); where that differs from the always-on plain-language text, the resolution order in `scv/SCV.md` Top-level rules applies.
+
+`CHANNEL_FALLBACK: yes` comes first, whatever `UP_TO_DATE` says. The install
+follows a branch that no longer gets releases (`INSTALL_REF` — one of the
+removed dev · stage channels). Tell the user so in one sentence, then show the
+`FALLBACK_STEP` commands in the printed order instead of the two commands of
+Step 3. They put the install back on the official release. The rest of Step 3
+applies unchanged: do not run them yourself, and a new session is needed after.
 
 ### Step 3 — Guide the Codex refresh
 
