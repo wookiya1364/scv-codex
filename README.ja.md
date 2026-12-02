@@ -204,9 +204,10 @@ Codex のフックはホットリロードされません: プラグイン更新
   原文そのままで置かれ、写しごとに出典 · 日付 · 著作権の行があるかを CI が検査します。
 - ラッパー・コア・テンプレートのバージョンは独立に動き、コアロックが原本・
   アーティファクトのハッシュを記録します。
-- 同期ボットが `chore/core-*` PR でピン更新を提案します。
-- リリースは `develop → stage → main` を `gh workflow run promote.yml` で
-  歩きます — [docs/RELEASING.md](docs/RELEASING.md)。
+- Core のリリースは `main` 向けの `chore/core-*` PR 一つで届きます。検査が
+  通るとマージされ、人手なしでラッパーのリリースまで進みます。
+- それ以外は `main` にマージしてもリリースは出ません。ラッパーだけのリリースは
+  `gh workflow run release.yml` — [docs/RELEASING.md](docs/RELEASING.md)。
 
 部品のつながり — Core はホストごとのプラグインにベンダリングされ、インストール
 するのは最新リリースで、モッドは Claude デスクトップアプリ専用のプラグインです:

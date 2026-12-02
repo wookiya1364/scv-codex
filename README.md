@@ -207,9 +207,11 @@ Behavior lives in [scv-core](https://github.com/wookiya1364/scv-core):
   date and copyright lines.
 - Wrapper, core, and template versions move independently; the core lock
   records source and artifact hashes.
-- A sync bot proposes pin updates as `chore/core-*` PRs.
-- Releases walk `develop → stage → main` via `gh workflow run promote.yml` —
-  see [docs/RELEASING.md](docs/RELEASING.md).
+- A Core release arrives as one `chore/core-*` PR into `main`; when its
+  checks pass it is merged and the wrapper release follows, with no one in
+  between.
+- Merging into `main` releases nothing else; a wrapper-only release is
+  `gh workflow run release.yml` — see [docs/RELEASING.md](docs/RELEASING.md).
 
 How the pieces fit — Core is vendored into each host's plugin, you install
 the latest release, and mods are Claude desktop-app plugins only:

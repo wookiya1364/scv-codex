@@ -200,9 +200,10 @@ Codex 훅은 핫리로드가 안 됩니다: 플러그인 업데이트 후 Codex�
   그대로 있고, 사본마다 출처 · 날짜 · 저작권 줄이 있는지 CI가 검사합니다.
 - 래퍼·코어·템플릿 버전은 독립적으로 움직이고, 코어 락이 원본·아티팩트
   해시를 기록합니다.
-- 싱크 봇이 `chore/core-*` PR로 핀 갱신을 제안합니다.
-- 릴리스는 `develop → stage → main`을 `gh workflow run promote.yml`로
-  걷습니다 — [docs/RELEASING.md](docs/RELEASING.md).
+- Core 릴리스는 `main`으로 가는 `chore/core-*` PR 하나로 들어옵니다. 검사가
+  통과하면 병합되고, 사람 손 없이 래퍼 릴리스까지 이어집니다.
+- 그 밖에는 `main`에 병합해도 릴리스가 나가지 않습니다. 래퍼만의 릴리스는
+  `gh workflow run release.yml` — [docs/RELEASING.md](docs/RELEASING.md).
 
 조각들이 맞물리는 모양 — Core는 호스트마다의 플러그인에 벤더링되고, 설치하는 것은
 최신 릴리스이며, 모드는 Claude 데스크톱 앱 전용 플러그인입니다:
