@@ -13,6 +13,8 @@ on:
       - "tools/**"
       - ".github/workflows/plugin-ci.yml"
       - ".github/workflows/core-sync.yml"
+      - ".github/workflows/release.yml"
+      - ".github/workflows/branch-flow.yml"
   pull_request:
     paths:
       - "VERSION"
@@ -24,6 +26,8 @@ on:
       - "tools/**"
       - ".github/workflows/plugin-ci.yml"
       - ".github/workflows/core-sync.yml"
+      - ".github/workflows/release.yml"
+      - ".github/workflows/branch-flow.yml"
   workflow_dispatch:
 
 permissions:
@@ -48,6 +52,7 @@ jobs:
           bash plugins/scv/tests/test-codex-plugin.sh
           bash plugins/scv/tests/test-guard-registration.sh
           bash plugins/scv/tests/test-ci-shards.sh
+          bash plugins/scv/tests/test-release-flow.sh
 
       - name: Check Bash syntax
         run: |
@@ -91,6 +96,7 @@ jobs:
           bash plugins/scv/tests/test-apply-model-policy.sh
           bash plugins/scv/tests/test-vendor-core.sh
           bash plugins/scv/tests/test-update.sh
+          bash plugins/scv/tests/test-release-scripts.sh
 
       - name: Check prompting guides
         run: bash plugins/scv/prompting/check.sh

@@ -1,0 +1,76 @@
+name: Release
+
+# THE RELEASE BUTTON — one of the two doors a release leaves this repository by.
+#
+# The other door needs no person: when a Core release arrives, core-sync.yml opens one pull
+# request, merges it when its checks pass, and releases in the same run. This button is for
+# everything else:
+#
+#   - a wrapper-only release (bump the version in a pull request, merge it, press this);
+#   - a Core sync whose checks failed (fix the pull request, merge it, press this).
+#
+# It reads VERSION on main and releases only when that version has no tag yet. A version that is
+# already released ends the run with a notice: nothing is tagged or published. Merging into main
+# releases nothing, and this workflow starts by hand only.
+#
+#   gh workflow run release.yml                                  # or the Actions tab
+#   gh workflow run release.yml -f notes_file=docs/releases/<version>.md
+#
+# Without notes_file the notes are docs/releases/<version>.md when that file exists on main, and
+# are generated from the commits when it does not.
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes_file:
+        description: "Release notes path (blank = docs/releases/<version>.md, else generated from commits)"
+        type: string
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Tag main and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.SCV_CORE_SYNC_TOKEN || github.token }}
+    steps:
+      - name: Releases go out from main only
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases go out from main only — this run was started from ${GITHUB_REF}."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.SCV_CORE_SYNC_TOKEN || github.token }}
+
+      # File checks only, as in the sync run: the lock, the checksums, and that the root, plugin
+      # and manifest versions agree. The test suites ran on the pull request that brought this
+      # commit to main.
+      - name: Verify the tree being released
+        run: bash tools/verify-core.sh
+
+      - name: Tag and publish (only when VERSION has no tag yet)
+        env:
+          # Through env, never spliced into the script body: `${{ }}` inside `run:` is
+          # substituted before bash sees it, so a crafted input would execute as shell.
+          NOTES_FILE: ${{ inputs.notes_file }}
+        run: |
+          set -euo pipefail
+          if [ -n "${NOTES_FILE:-}" ]; then
+            bash tools/publish-release.sh --notes-file "$NOTES_FILE" | tee "$RUNNER_TEMP/publish.out"
+          else
+            bash tools/publish-release.sh | tee "$RUNNER_TEMP/publish.out"
+          fi
+          { echo "### $(sed -n 's/^RESULT: //p' "$RUNNER_TEMP/publish.out")"; } >> "$GITHUB_STEP_SUMMARY"

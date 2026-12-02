@@ -1,5 +1,21 @@
 name: Check and vendor latest SCV Core
 
+# One of the two doors a release leaves this repository by (the other is the button, release.yml).
+#
+# A Core release wakes this workflow (repository_dispatch); the daily schedule is the fallback for
+# a missed notice. One run does all of it, with no person in between:
+#
+#   vendor the Core release → set the wrapper version, notes and CHANGELOG entry
+#     → open ONE pull request into main → wait for its checks → merge it
+#     → tag main and publish the wrapper release.
+#
+# Only that pull request releases by itself. Any other merge into main releases nothing, and
+# nothing here starts on push.
+#
+# A failed check ends this run failed — never quietly green. The pull request stays open: fix it
+# on its branch, merge it, then start release.yml, which releases VERSION on main when that tag
+# does not exist yet.
+
 on:
   schedule:
     # Daily, matching scv-claude-code. This is only the fallback for a missed
@@ -25,8 +41,11 @@ concurrency:
 
 jobs:
   vendor:
-    name: Open a core update PR
+    name: Sync Core and release
     runs-on: ubuntu-latest
+    # The wait for the pull request's checks is 30 minutes, and starts over (at most three times)
+    # when a job never got a runner.
+    timeout-minutes: 150
     steps:
       - name: Check out main
         uses: actions/checkout@v5
@@ -119,12 +138,35 @@ jobs:
             --root plugins/scv/vendor/scv-core
           git diff --check
 
+      # The wrapper version and its notes ride in the same pull request as the Core they ship.
+      # Both decisions are the vendored Core's (wrapper-release.sh): <core>-codex.<N>, and Core's
+      # notes under one sentence — empty Core notes give that sentence alone.
+      - name: Set the wrapper version and release notes
+        id: prepare
+        if: steps.release.outputs.needed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.SCV_CORE_SYNC_TOKEN || github.token }}
+          CORE_TAG: ${{ steps.release.outputs.tag }}
+          CORE_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          core_notes="$RUNNER_TEMP/core-release-notes.md"
+          gh release view "$CORE_TAG" --repo wookiya1364/scv-core --json body --jq '.body // ""' > "$core_notes"
+          bash tools/prepare-release.sh "$CORE_VERSION" --core-notes-file "$core_notes" | tee "$RUNNER_TEMP/prepare.out"
+          version="$(sed -n 's/^WRAPPER_VERSION: //p' "$RUNNER_TEMP/prepare.out")"
+          [[ -n "$version" ]] || { echo "::error::prepare-release.sh printed no wrapper version."; exit 1; }
+          # The three version files, the plugin manifest and the lock still agree.
+          bash tools/verify-core.sh
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Open main PR
+        id: pr
         if: steps.release.outputs.needed == 'true'
         env:
           GH_TOKEN: ${{ secrets.SCV_CORE_SYNC_TOKEN || github.token }}
           CORE_VERSION: ${{ steps.release.outputs.version }}
           PREVIOUS_VERSION: ${{ steps.release.outputs.current }}
+          WRAPPER_VERSION: ${{ steps.prepare.outputs.version }}
         run: |
           set -euo pipefail
           branch="chore/core-${CORE_VERSION}"
@@ -139,6 +181,8 @@ jobs:
           # Ask about the PR on every path, not only when the tree differs.
           open_pr="$(gh pr list --base main --head "$branch" --state open \
             --json url --jq '.[0].url // ""')"
+          open_number="$(gh pr list --base main --head "$branch" --state open \
+            --json number --jq '.[0].number // ""')"
           declined_pr="$(gh pr list --base main --head "$branch" --state closed \
             --json url,state --jq '[.[] | select(.state == "CLOSED")] | .[0].url // ""')"
 
@@ -160,7 +204,7 @@ jobs:
             exit 0
           fi
 
-          git add plugins/scv tools
+          git add plugins/scv tools VERSION CHANGELOG.md docs/releases
 
           # This wrapper vendors into one tree and materialises nothing outside
           # it, so a deletion elsewhere really is a fault. (The Claude wrapper
@@ -177,7 +221,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "$BOT_EMAIL"
           git switch -c "$branch"
-          git commit -m "chore: vendor scv-core ${CORE_VERSION}"
+          # Two commits, as a person would make them: the Core tree, then the release that ships it.
+          # A pathspec commit takes only those paths and leaves the rest staged for the next one.
+          if ! git diff --cached --quiet -- plugins/scv/vendor/scv-core; then
+            git commit -m "chore: vendor scv-core ${CORE_VERSION}" -- plugins/scv/vendor/scv-core
+          fi
+          git commit -m "chore: release ${WRAPPER_VERSION}"
 
           if [[ -z "$remote_sha" ]]; then
             git push origin "$branch"
@@ -213,35 +262,82 @@ jobs:
             # Whether or not the tree moved, an open PR means there is nothing
             # left to open. No open PR falls through to gh pr create below, which
             # is the recovery path for a branch whose PR creation once failed.
+            # It is this run's pull request all the same: the branch now holds exactly what this
+            # run built, so the run goes on to wait for it and merge it.
             if [[ -n "$open_pr" ]]; then
               echo "Existing core update PR: $open_pr"
+              echo "number=$open_number" >> "$GITHUB_OUTPUT"
               exit 0
             fi
           fi
 
-          wrapper_version="$(tr -d '[:space:]' < VERSION)"
           body="$(
             printf '%s\n' \
               "Automated, pinned SCV Core update." \
               "" \
               "- Previous core: \`${PREVIOUS_VERSION:-none}\`" \
               "- New core: \`${CORE_VERSION}\`" \
-              "- Wrapper release: \`${wrapper_version}\` (unchanged)" \
+              "- Wrapper release: \`${WRAPPER_VERSION}\` (version, notes and CHANGELOG entry are in this PR)" \
               "- Source: public \`wookiya1364/scv-core\` release" \
               "- Verification: release artifact SHA-256, payload checksums, lock, Core API, Codex adapter, plugin contract, shared regression" \
               "" \
-              "This PR is intentionally not auto-merged. It follows \`chore/* → main\`." \
+              "The sync run that opened this PR merges it when its checks pass, then tags and publishes \`v${WRAPPER_VERSION}\`. If a check fails the run ends failed and this PR stays open: fix it on this branch, merge it, then start the release workflow (\`gh workflow run release.yml\`)." \
               "" \
               "**Do not want this version?** Close this PR and LEAVE THE BRANCH IN PLACE — that is what tells the sync you declined, and it will stop re-proposing it. GitHub offers \"Delete branch\" in the same box; taking it re-opens the question on the next run."
           )"
-          gh pr create \
+          url="$(gh pr create \
             --base main \
             --head "$branch" \
             --title "chore: vendor scv-core ${CORE_VERSION}" \
-            --body "$body"
+            --body "$body")"
+          echo "Opened $url"
+          echo "number=${url##*/}" >> "$GITHUB_OUTPUT"
+
+      # No number means this run has no pull request of its own (declined, or someone is working
+      # on the branch) — then nothing is merged and nothing is released.
+      - name: Wait for the checks and merge
+        id: merge
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ secrets.SCV_CORE_SYNC_TOKEN || github.token }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          set -euo pipefail
+          if ! bash plugins/scv/vendor/scv-core/core/scripts/pr-await-merge.sh "$NUMBER"; then
+            echo "::error::Pull request #${NUMBER} was not merged, so nothing was released. Fix it on its branch, merge it, then start the release workflow (gh workflow run release.yml)."
+            exit 1
+          fi
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+
+      # The release, in the same run: a tag pushed from a workflow starts no other workflow, so
+      # the page is published here. main must carry the version this run prepared — anything
+      # else on main is not this run's to release.
+      - name: Tag and publish the wrapper release
+        if: steps.merge.outputs.merged == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.SCV_CORE_SYNC_TOKEN || github.token }}
+          EXPECTED_VERSION: ${{ steps.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          git fetch --quiet origin main
+          git checkout --quiet --detach FETCH_HEAD
+          on_main="$(tr -d '[:space:]' < VERSION)"
+          if [[ "$on_main" != "$EXPECTED_VERSION" ]]; then
+            echo "::error::main carries ${on_main}, not the ${EXPECTED_VERSION} this run prepared — not releasing. Start the release workflow by hand once main is right."
+            exit 1
+          fi
+          bash tools/publish-release.sh
+          echo "### Released v${EXPECTED_VERSION}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Already current
         if: steps.release.outputs.needed != 'true'
         run: |
           bash tools/verify-core.sh
           echo "SCV Core ${{ steps.release.outputs.version }} is already pinned and verified."
+          # This run releases nothing here — only its own pull request does. It only says so
+          # when main carries a version that was never released, so a release waiting for the
+          # button is not forgotten.
+          plan="$(bash plugins/scv/vendor/scv-core/core/scripts/release-tag-plan.sh 2>/dev/null || true)"
+          case "$plan" in
+            "tag v"*) echo "::warning::main carries ${plan#tag v}, which has no tag yet. Nothing was released by this run — start the release workflow (gh workflow run release.yml) when it should go out." ;;
+          esac
