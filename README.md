@@ -165,7 +165,6 @@ Conversation routes for you; the explicit selectors:
 | `$scv:words` | Word dictionary — say B instead of A, inflections included |
 | `$scv:install` | Set SCV up in this project in one run |
 | `$scv:mods` · `$scv:mods-install` · `$scv:mods-remove` | Desktop-app plugins only — Codex says so in one line |
-| `$scv:channel` | Swap dev · stage · prod — try new work before a release |
 | `$scv:workspace` · `$scv:handoff` | Multi-repo umbrella · cross-repo declaration |
 | `$scv:update` · `$scv:set-models` · `$scv:install-deps` | Update guide · model-policy diagnostic · CLI deps |
 
@@ -208,12 +207,14 @@ Behavior lives in [scv-core](https://github.com/wookiya1364/scv-core):
   date and copyright lines.
 - Wrapper, core, and template versions move independently; the core lock
   records source and artifact hashes.
-- A sync bot proposes pin updates as `chore/core-*` PRs.
-- Releases walk `develop → stage → main` via `gh workflow run promote.yml` —
-  see [docs/RELEASING.md](docs/RELEASING.md).
+- A Core release arrives as one `chore/core-*` PR into `main`; when its
+  checks pass it is merged and the wrapper release follows, with no one in
+  between.
+- Merging into `main` releases nothing else; a wrapper-only release is
+  `gh workflow run release.yml` — see [docs/RELEASING.md](docs/RELEASING.md).
 
-How the pieces fit — Core is vendored into each host's plugin, the channel
-picks which build you install, and mods are Claude desktop-app plugins only:
+How the pieces fit — Core is vendored into each host's plugin, you install
+the latest release, and mods are Claude desktop-app plugins only:
 
 ```mermaid
 %%{init: {'theme':'base', 'themeVariables': {'primaryColor':'#1e1e1e','primaryTextColor':'#fff','primaryBorderColor':'#9096a8','lineColor':'#e7e9f0','secondaryColor':'#2d2d2d','tertiaryColor':'#1e1e1e','background':'#171922','edgeLabelBackground':'#171922'}}}%%
@@ -223,13 +224,7 @@ flowchart TB
   Codex["Codex plugin<br>(scv-codex)"]
   Core -->|"vendored, version-pinned"| Claude
   Core -->|"vendored, version-pinned"| Codex
-  subgraph Channels["release channels — $scv:channel swaps them"]
-    Dev["dev<br>branch channel/dev<br>wrapper develop + Core develop"]
-    Stage["stage<br>branch channel/stage<br>wrapper stage + Core stage"]
-    Prod["prod<br>latest release (default)"]
-  end
-  Codex --> Channels
-  Channels -->|"one channel installed at a time"| You["your Codex"]
+  Codex -->|"latest release"| You["your Codex"]
   Mods["SCV mods marketplace (scv-mods)<br>e.g. scv-dashboard — the SCV pane"]
   Mods -.->|"Claude desktop app only"| Claude
 
