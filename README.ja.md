@@ -112,7 +112,8 @@ flowchart LR
 | 計画書が文字の壁 | 番号付きの図一枚 | `$scv:deck` · `FEATURE_ARCHITECTURE.md` |
 | 変更がどこまで届くか分からない | 一緒に変わるファイルを示す | `SCV_GRAPH` · `SCV_GRAFT` |
 | 同じ関数をまた作る | まず関数辞書を探す | [純粋関数の辞書](plugins/scv/vendor/scv-core/core/contracts/purity.md) |
-| プロセスが回っているか分からない | 記録を数字で見せる | `metrics.sh` |
+| 結果が一つだけで比べられない | 案をいくつか作って選ばせる | `SCV_VARIANTS` |
+| プロセスが回っているか分からない | やり直し率 · 返事待ち時間 · 溜まった計画 | `$scv:status` · `metrics.sh` |
 
 ## 設定
 
@@ -126,6 +127,7 @@ flowchart LR
 | `SCV_MODEL_PROMPTING` | `on` | モデル別プロンプティング (下記参照) |
 | `SCV_SHOW_REAL` | `on` | 変更時に実物を動かして見せる; `off` で止める |
 | `SCV_RESUME_RECAP` | `on` | Codex では効果なし (セッション開始フックがない) |
+| `SCV_VARIANTS` | `off` | `on` でいくつかの案から一つを選ぶ |
 | `SCV_LANG` | 自動 | `english` · `korean` · `japanese` |
 | `NOTIFIER_PROVIDER` | オフ | `slack` か `discord` |
 
@@ -138,6 +140,7 @@ flowchart LR
 ```bash
 bash plugins/scv/vendor/scv-core/core/scripts/settings-set.sh SCV_LANG=japanese
 bash plugins/scv/vendor/scv-core/core/scripts/metrics.sh      # プロセスの数字
+bash plugins/scv/vendor/scv-core/core/scripts/metrics.sh --signals  # 信号 3 行
 ```
 
 ## スキル
