@@ -115,7 +115,8 @@ flowchart LR
 | Plans read as a wall of text | One numbered picture per plan | `$scv:deck` · `FEATURE_ARCHITECTURE.md` |
 | Unclear what a change will touch | Shows files that change together | `SCV_GRAPH` · `SCV_GRAFT` |
 | The same helper gets rewritten | Checks the function catalog first | [pure-function catalog](plugins/scv/vendor/scv-core/core/contracts/purity.md) |
-| No idea if the process works | Turns records into numbers | `metrics.sh` |
+| Only one result to look at | Builds several drafts to pick from | `SCV_VARIANTS` |
+| No idea if the process works | Rework rate · reply wait · open plans | `$scv:status` · `metrics.sh` |
 
 ## Settings
 
@@ -129,6 +130,7 @@ Secrets go to a separate git-ignored file. `.env` is never read or written.
 | `SCV_MODEL_PROMPTING` | `on` | per-model prompting (see below) |
 | `SCV_SHOW_REAL` | `on` | show a real run on change; `off` silences |
 | `SCV_RESUME_RECAP` | `on` | no effect on Codex (no session-start hook) |
+| `SCV_VARIANTS` | `off` | `on` = several drafts, you pick one |
 | `SCV_LANG` | auto | `english` · `korean` · `japanese` |
 | `NOTIFIER_PROVIDER` | off | `slack` or `discord` |
 
@@ -141,6 +143,7 @@ Every other key and its default:
 ```bash
 bash plugins/scv/vendor/scv-core/core/scripts/settings-set.sh SCV_LANG=korean
 bash plugins/scv/vendor/scv-core/core/scripts/metrics.sh      # process numbers
+bash plugins/scv/vendor/scv-core/core/scripts/metrics.sh --signals  # three signals
 ```
 
 ## Skills

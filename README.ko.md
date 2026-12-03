@@ -109,7 +109,8 @@ flowchart LR
 | 계획서가 글자 벽이다 | 번호 붙은 그림 한 장 | `$scv:deck` · `FEATURE_ARCHITECTURE.md` |
 | 어디까지 닿을지 모른다 | 함께 바뀌는 파일을 보인다 | `SCV_GRAPH` · `SCV_GRAFT` |
 | 같은 함수를 또 만든다 | 함수 사전에서 먼저 찾는다 | [순수함수 사전](plugins/scv/vendor/scv-core/core/contracts/purity.md) |
-| 과정이 잘 도는지 모른다 | 기록을 숫자로 보여 준다 | `metrics.sh` |
+| 결과가 하나뿐이라 비교할 수 없다 | 시안 여러 개를 만들어 고르게 한다 | `SCV_VARIANTS` |
+| 과정이 잘 도는지 모른다 | 되돌린 비율 · 답을 기다린 시간 · 쌓인 계획 | `$scv:status` · `metrics.sh` |
 
 ## 설정
 
@@ -123,6 +124,7 @@ flowchart LR
 | `SCV_MODEL_PROMPTING` | `on` | 모델별 프롬프팅 (아래 참고) |
 | `SCV_SHOW_REAL` | `on` | 바뀌면 실물을 돌려 보임; `off`면 끔 |
 | `SCV_RESUME_RECAP` | `on` | Codex에서는 효과 없음 (세션 시작 훅이 없음) |
+| `SCV_VARIANTS` | `off` | `on` 이면 시안 여러 개 중 하나를 고름 |
 | `SCV_LANG` | 자동 | `english` · `korean` · `japanese` |
 | `NOTIFIER_PROVIDER` | 꺼짐 | `slack` 또는 `discord` |
 
@@ -135,6 +137,7 @@ flowchart LR
 ```bash
 bash plugins/scv/vendor/scv-core/core/scripts/settings-set.sh SCV_LANG=korean
 bash plugins/scv/vendor/scv-core/core/scripts/metrics.sh      # 과정 숫자
+bash plugins/scv/vendor/scv-core/core/scripts/metrics.sh --signals  # 신호 세 줄
 ```
 
 ## 스킬
