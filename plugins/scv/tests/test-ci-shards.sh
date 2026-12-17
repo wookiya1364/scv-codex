@@ -29,7 +29,7 @@ list_len() {
 # check <workflow dir> <atomicity test> → prints one line per disagreement; exit 1 when any.
 check() {
   local dir="$1" atomicity="$2" ci="$1/plugin-ci.yml" sync="$1/core-sync.yml" bad=0
-  local n_name n_list n_cmd m_name m_list m_cmd parts covered dup line
+  local n_name n_list n_cmd m_name m_list m_cmd parts covered dup line focused sync_code
 
   # --- Core shards: job name, matrix list and command agree ---------------------
   n_name="$(grep -E 'name: Vendored SCV Core regressions \(' "$ci" | sed -E 's/.*\/([0-9]+)\).*/\1/' | head -n 1)"
@@ -41,7 +41,10 @@ check() {
     echo "core shards: name says $n_name, the shard list holds $n_list, the command says $n_cmd"; bad=1
   fi
   # Every run-focused call in the PR workflow is sharded — an unsharded one runs everything again.
-  if grep -E 'run-focused\.sh' "$ci" | grep -vqE -- '--shard '; then
+  # The text is read first and searched after: a pipe into `grep -q` breaks when grep leaves at
+  # its first hit, and under pipefail the broken pipe reads as "not found" (seen in CI 2026-12-17).
+  focused="$(grep -E 'run-focused\.sh' "$ci")"
+  if [[ -n "$focused" ]] && grep -vqE -- '--shard ' <<<"$focused"; then
     echo "core shards: a run-focused.sh call without --shard"; bad=1
   fi
 
@@ -67,11 +70,12 @@ check() {
   done < <(grep -hE 'test-vendor-core-atomicity\.sh' "$ci" "$sync" | grep -vE '^[[:space:]]*#')
 
   # --- The sync bot verifies files; it does not run the test suites -----------------
-  if grep -vE '^[[:space:]]*#' "$sync" | grep -qE 'run-focused\.sh|run-dry\.sh|plugins/scv/tests/test-'; then
-    echo "sync bot: it runs a test suite ($(grep -vE '^[[:space:]]*#' "$sync" | grep -cE 'run-focused\.sh|run-dry\.sh|plugins/scv/tests/test-') call(s)) — the PR checks run the tests once"; bad=1
+  sync_code="$(grep -vE '^[[:space:]]*#' "$sync")"
+  if grep -qE 'run-focused\.sh|run-dry\.sh|plugins/scv/tests/test-' <<<"$sync_code"; then
+    echo "sync bot: it runs a test suite ($(grep -cE 'run-focused\.sh|run-dry\.sh|plugins/scv/tests/test-' <<<"$sync_code") call(s)) — the PR checks run the tests once"; bad=1
   fi
   for line in 'tools/verify-core.sh' 'bash -n' 'tools/validate-core-tree.py'; do
-    grep -vE '^[[:space:]]*#' "$sync" | grep -qF -- "$line" || { echo "sync bot: the file check is gone: $line"; bad=1; }
+    grep -qF -- "$line" <<<"$sync_code" || { echo "sync bot: the file check is gone: $line"; bad=1; }
   done
   return "$bad"
 }
