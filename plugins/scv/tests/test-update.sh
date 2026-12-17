@@ -89,7 +89,7 @@ codex plugin marketplace add $URL
 codex plugin add scv@scv-codex"
 [[ "$(steps "$OUT")" == "$want" ]] && ok "three steps back to the official release, in order" || fail "steps: $(steps "$OUT")"
 for key in INSTALLED_VERSION MARKETPLACE_NAME PLUGIN_NAME LATEST_VERSION UP_TO_DATE; do
-  printf '%s\n' "$OUT" | grep -q "^$key: " || fail "the diagnostic lost its $key line"
+  grep -q "^$key: " <<<"$OUT" || fail "the diagnostic lost its $key line"
 done
 [[ "$(grep -v '^plugin list --json$' "$W/fc/calls" | grep -c .)" -eq 0 ]] \
   && ok "update.sh changed nothing (only read the plugin list)" || fail "update.sh ran: $(tr '\n' '|' < "$W/fc/calls")"

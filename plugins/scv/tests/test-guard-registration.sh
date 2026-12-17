@@ -67,7 +67,7 @@ echo "=== no variable this host does not set ==="
 # of the fix.
 CMD_TEXT="$(printf '%s\n' "${COMMANDS[@]}")"
 for var in "CO""DEX_PLUGIN_ROOT" "CO""DEX_PLUGIN_DIR" "SCV_PLUGIN_ROOT"; do
-  if printf '%s' "$CMD_TEXT" | grep -qF -- "$var"; then
+  if grep -qF -- "$var" <<<"$CMD_TEXT"; then
     fail "a hook command references \$$var, which this host does not set"
   else
     pass "no hook command references \$$var"
@@ -127,13 +127,13 @@ if [[ -f "$GUARD" ]] && command -v jq >/dev/null 2>&1; then
   jq -n --arg cwd "$W2" --arg cmd "bash \"$PLUGIN/adapter/scripts/sync.sh\" --project-dir ." \
     '{cwd:$cwd, session_id:"m1", tool_name:"Bash", tool_input:{command:$cmd}}' \
     | env SCV_GUARD_STATE="$W2/state" SCV_GUARD_MODE=gate-bash SCV_GUARD_SCRIPTS="$RESOLVED" bash "$GUARD" >/dev/null 2>&1
-  ls "$W2/state" 2>/dev/null | grep -q "^m1-" \
+  grep -q "^m1-" <<<"$(ls "$W2/state" 2>/dev/null)" \
     && pass "a call into adapter/scripts mints a receipt" \
     || fail "adapter/scripts still does not mint — the registered list is wrong"
   jq -n --arg cwd "$W2" --arg cmd "bash \"$PLUGIN/vendor/scv-core/core/scripts/status.sh\"" \
     '{cwd:$cwd, session_id:"m2", tool_name:"Bash", tool_input:{command:$cmd}}' \
     | env SCV_GUARD_STATE="$W2/state" SCV_GUARD_MODE=gate-bash SCV_GUARD_SCRIPTS="$RESOLVED" bash "$GUARD" >/dev/null 2>&1
-  ls "$W2/state" 2>/dev/null | grep -q "^m2-" \
+  grep -q "^m2-" <<<"$(ls "$W2/state" 2>/dev/null)" \
     && pass "the vendored Core scripts still mint (first entry intact)" \
     || fail "the vendored directory stopped minting"
   rm -rf "$W2"

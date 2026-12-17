@@ -200,7 +200,7 @@ for common_duplicate in scripts template assets docs ralph-template-scv.md; do
   assert_absent "$PLUGIN_ROOT/$common_duplicate" \
     "common payload is not duplicated at plugin root: $common_duplicate"
 done
-if git -C "$REPO_ROOT" ls-files 'plugins/scv/DeckUI/**' | grep -q .; then
+if grep -q . <<<"$(git -C "$REPO_ROOT" ls-files 'plugins/scv/DeckUI/**')"; then
   fail "tracked common payload remains at plugin root: DeckUI"
 else
   ok "legacy local DeckUI output is ignored and no duplicate source is tracked"
