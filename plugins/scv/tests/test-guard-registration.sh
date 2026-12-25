@@ -88,6 +88,24 @@ else
   fail "vendored guard.sh is missing"
 fi
 
+echo "=== the checks before a tool have time to deny ==="
+# A hook the host cuts off at its time limit denies nothing — the tool runs.
+# On a busy machine these checks take longer than 5 seconds. A mode registered
+# on two matchers (gate-any) must have the limit on both.
+LIMITS="$(python3 -c '
+import json, re, sys
+found = {}
+for e in json.load(open(sys.argv[1]))["hooks"]["PreToolUse"]:
+    for h in e["hooks"]:
+        m = re.search(r"SCV_GUARD_MODE=(gate-\w+)", h.get("command", ""))
+        if m:
+            found.setdefault(m.group(1), set()).add(str(h.get("timeout")))
+print(" ".join(k + "=" + "/".join(sorted(v)) for k, v in sorted(found.items())))
+' "$HOOKS")"
+[[ "$LIMITS" == "gate-any=30 gate-bash=30 gate-write=30" ]] \
+  && pass "gate-bash, gate-write and gate-any each have a 30-second limit" \
+  || fail "gate-bash, gate-write and gate-any must each have a 30-second limit" "found: ${LIMITS:-none}"
+
 echo "=== the two hook entries carry the same environment ==="
 # They diverged once: gate-write carried the config.toml exemption and
 # gate-bash did not, so the same patch was allowed through the editor path and
