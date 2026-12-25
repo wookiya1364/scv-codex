@@ -88,6 +88,18 @@ else
   fail "vendored guard.sh is missing"
 fi
 
+echo "=== the shell check has time to deny ==="
+# A hook the host cuts off at its time limit denies nothing — the command runs.
+# On a busy machine this check takes longer than 5 seconds.
+LIMITS="$(python3 -c '
+import json, sys
+d = json.load(open(sys.argv[1]))
+print(" ".join(str(h.get("timeout")) for e in d["hooks"]["PreToolUse"] for h in e["hooks"]
+               if "SCV_GUARD_MODE=gate-bash" in h.get("command", "")))
+' "$HOOKS")"
+[[ "$LIMITS" == 30 ]] && pass "the shell check (gate-bash) has a 30-second limit" \
+                      || fail "the shell check (gate-bash) must have a 30-second limit" "found: ${LIMITS:-none}"
+
 echo "=== the two hook entries carry the same environment ==="
 # They diverged once: gate-write carried the config.toml exemption and
 # gate-bash did not, so the same patch was allowed through the editor path and
